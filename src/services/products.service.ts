@@ -3,69 +3,77 @@ import { pool } from "../plugins/pg";
 interface IBody {
   title: string;
   price: number;
+  category: string;
+  description: string;
   image: string;
 }
 interface IQuery {
-  page?:number,
-  limit?:number,
-  minPrice?:number,
-  maxPrice?:number,
-  search?:string,
-  category?:string
+  page?: number;
+  limit?: number;
+  minPrice?: number;
+  maxPrice?: number;
+  search?: string;
+  category?: string;
 }
-export const postProductService = async (body: IBody) => {
+export const postProductService = async ({
+  title,
+  price,
+  category,
+  description,
+  image,
+}: IBody) => {
   const res = await pool.query(
     `
     insert into products 
-    (title, price, image)
-    values($1, $2, $3)
+    (title, price, category , description , image)
+    values($1, $2, $3 , $4, $5 )
     returning *
     `,
-    [body.title, body.price, body.image],
+    [title, price, category, description, image],
   );
+
   return res.rows[0];
 };
-export const getProductsService = async (query:IQuery) => {
-  const page = query.page || 1
-  const limit  = query.limit  || 10
-  const offset = (page - 1) * limit
+export const getProductsService = async (query: IQuery) => {
+  const page = query.page || 1;
+  const limit = query.limit || 10;
+  const offset = (page - 1) * limit;
 
+  const values: any[] = [];
+  const conditions: string[] = [];
 
-  const values:any[] = []
-  const conditions:string[] = []
-
-  if(query.search){
-    values.push(`%${query.search}%`)
-    conditions.push(`title ilike $${values.length}`)
+  if (query.search) {
+    values.push(`%${query.search}%`);
+    conditions.push(`title ilike $${values.length}`);
   }
-   if(query.category){
-    values.push(`%${query.category}%`)
-    conditions.push(`title ilike $${values.length}`)
+  if (query.category) {
+    values.push(`%${query.category}%`);
+    conditions.push(`title ilike $${values.length}`);
   }
-    if(query.minPrice){
-    values.push(query.minPrice)
-    conditions.push(`price >= $${values.length}`)
-  }  
-    if(query.maxPrice){
-    values.push(query.maxPrice)
-    conditions.push(`price <= $${values.length}`)
-  } 
+  if (query.minPrice) {
+    values.push(query.minPrice);
+    conditions.push(`price >= $${values.length}`);
+  }
+  if (query.maxPrice) {
+    values.push(query.maxPrice);
+    conditions.push(`price <= $${values.length}`);
+  }
 
-let whereTemplate = ""
-if(conditions.length > 0){
-  whereTemplate = `where ${conditions.join(" and ")}`
-}
-const response = await pool.query(
-  `
+  let whereTemplate = "";
+  if (conditions.length > 0) {
+    whereTemplate = `where ${conditions.join(" and ")}`;
+  }
+  const response = await pool.query(
+    `
   select * from products 
   ${whereTemplate}
   limit ${limit}
   offset ${offset}
   
   `,
- values
-)
-return response.rows
+    values,
+  );
+  return response.rows;
 };
 export const getOneProductService = async (id: number) => {
   const res = await pool.query(

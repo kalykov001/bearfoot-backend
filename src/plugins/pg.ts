@@ -5,7 +5,7 @@ export const pool = new Pool({
   port: 5432,
   host: "localhost",
   user: "postgres",
-  password: "0809",
+  password: "6570",
 });
 
 pool
@@ -16,3 +16,5 @@ pool
   .catch((err) => {
     console.log("Failed connect to DB", err);
   });
+
+  
